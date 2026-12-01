@@ -1,3 +1,15 @@
+[![CI](https://github.com/lamorenoco-star/laboratorio-solid-banco-andino/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lamorenoco-star/laboratorio-solid-banco-andino/actions/workflows/ci.yml)
+
+## Laboratorio 7 · CI/CD
+
+Ejercicio de integración y entrega continua sobre los casos de Banco Andino. Con Java 17 o 21 y Maven, el mismo comando que se ejecuta en CI compila el proyecto y ejecuta todas las pruebas JUnit:
+
+```bash
+mvn -B clean verify
+```
+
+El repositorio académico conserva el trabajo de SOLID que se documenta a continuación.
+
 # Laboratorio L2 — SOLID: backend de Banco Andino
 
 - **Lenguaje:** Java 17 (código base sin traducir). Pruebas con JUnit 5 (`mvn test`).
