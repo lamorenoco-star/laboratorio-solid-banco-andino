@@ -5,14 +5,30 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      cache_mode:
+        description: Modo de caché de Maven
+        type: choice
+        options: [normal, 'off', experiment]
+        default: normal
+      cache_experiment:
+        description: Identificador para comparar caché fría y caliente
+        type: string
+        default: lab7
 
 permissions:
   contents: read
 
 jobs:
   test:
+    name: test (Java ${{ matrix.java }})
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['17', '21']
     steps:
       - uses: actions/checkout@v7
         with:
@@ -20,13 +36,23 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
-      - name: Ejecutar pruebas con Java 17
+          java-version: ${{ matrix.java }}
+      - name: Caché de dependencias de Maven
+        if: inputs.cache_mode != 'off'
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/maven-lab7
+          key: ${{ runner.os }}-java-${{ matrix.java }}-maven-${{ hashFiles('pom.xml') }}-${{ inputs.cache_mode == 'experiment' && inputs.cache_experiment || 'normal' }}
+      - name: Ejecutar pruebas y verificar cobertura
+        env:
+          MAVEN_OPTS: -Dmaven.repo.local=${{ runner.temp }}/maven-lab7
         run: |
           java -version
           mvn -B clean verify
       - name: Completar el reporte si fallaron las pruebas
         if: always()
+        env:
+          MAVEN_OPTS: -Dmaven.repo.local=${{ runner.temp }}/maven-lab7
         run: |
           if [[ -s target/jacoco.exec && ! -f target/site/jacoco/index.html ]]; then
             mvn -B jacoco:report
@@ -35,9 +61,31 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: reportes
+          name: reportes-java-${{ matrix.java }}
           path: |
             target/surefire-reports/
             target/site/jacoco/
           overwrite: true
           if-no-files-found: warn
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Construir el JAR ejecutable
+        run: mvn -B -DskipTests package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aplicacion
+          path: target/backend-solid-1.0.jar
+          overwrite: true
+          if-no-files-found: error

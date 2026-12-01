@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    if: github.repository == 'lamorenoco-star/laboratorio-solid-banco-andino'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Probar y construir el JAR
+        run: mvn -B clean verify
+      - name: Demostrar el enmascaramiento del valor ficticio
+        env:
+          LAB7_DEMO_SECRET: ${{ secrets.LAB7_DEMO_SECRET }}
+        run: |
+          if [[ -z "$LAB7_DEMO_SECRET" ]]; then
+            echo '::error::Configura el valor ficticio LAB7_DEMO_SECRET.'
+            exit 1
+          fi
+          printf 'Valor enmascarado: %s\n' "$LAB7_DEMO_SECRET"
+      - name: Preparar el archivo de versión
+        run: |
+          mkdir -p dist
+          cp target/backend-solid-1.0.jar "dist/banco-andino-$GITHUB_REF_NAME.jar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aplicacion-release
+          path: dist/*.jar
+          if-no-files-found: error
+
+  publicar:
+    needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: aplicacion-release
+          path: dist
+      - name: Publicar JAR y notas en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/banco-andino-$GITHUB_REF_NAME.jar" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

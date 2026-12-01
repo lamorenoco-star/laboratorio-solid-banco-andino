@@ -8,6 +8,16 @@ Ejercicio de integración y entrega continua sobre los casos de Banco Andino. Co
 mvn -B clean verify
 ```
 
+JaCoCo exige un 80 % de cobertura de líneas en todo `src/main/java`. El informe HTML queda en `target/site/jacoco/index.html` y JUnit escribe sus resultados en `target/surefire-reports/`. CI prueba Java 17 y 21. Cuando pasan las dos variantes, el job `build` publica el JAR como artefacto `aplicacion`.
+
+Se puede ejecutar la demostración local desde el paquete generado por Maven. Sus adaptadores de mensajería y persistencia solo escriben en consola.
+
+```bash
+java -jar target/backend-solid-1.0.jar
+```
+
+Las etiquetas `v*` activan Release. El workflow prueba el JAR, demuestra el enmascaramiento de `LAB7_DEMO_SECRET` con un valor ficticio y deja un paquete descargable con notas. El paquete queda disponible para distribución manual.
+
 El repositorio académico conserva el trabajo de SOLID que se documenta a continuación.
 
 # Laboratorio L2 — SOLID: backend de Banco Andino
