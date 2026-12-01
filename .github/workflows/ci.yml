@@ -25,3 +25,19 @@ jobs:
         run: |
           java -version
           mvn -B clean verify
+      - name: Completar el reporte si fallaron las pruebas
+        if: always()
+        run: |
+          if [[ -s target/jacoco.exec && ! -f target/site/jacoco/index.html ]]; then
+            mvn -B jacoco:report
+          fi
+      - name: Subir resultados de JUnit y JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reportes
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+          overwrite: true
+          if-no-files-found: warn
